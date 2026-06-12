@@ -31,6 +31,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -72,9 +77,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun TerminalScreen() {
+    var terminalFont by remember { mutableStateOf("default") }
+    val context = LocalContext.current
+    val history = remember { CommandHistory(context ) }
     var terminalColor by remember { mutableStateOf(Color.Green) }
     val focusRequester = remember { FocusRequester() }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sharedPrefs = remember { context.getSharedPreferences("HackerLauncherPrefs", Context.MODE_PRIVATE) }
     var currentInput by remember { mutableStateOf("") }
@@ -180,10 +187,26 @@ fun TerminalScreen() {
 
                 TextField(
                     value = currentInput,
-                    onValueChange = { currentInput = it },
+                    onValueChange = { currentInput = it
+                        history.resetCursor() },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusRequester(focusRequester),
+                        .focusRequester(focusRequester)
+                        .onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    when (event.key) {
+                        Key.DirectionUp -> {
+                            currentInput = history.navigateUp(currentInput)
+                            true  // consumed
+                        }
+                        Key.DirectionDown -> {
+                            currentInput = history.navigateDown()
+                            true  // consumed
+                        }
+                        else -> false
+                    }
+                },
+
                     visualTransformation = if (isPasswordMode) PasswordVisualTransformation('*') else VisualTransformation.None,
                     colors = TextFieldDefaults.colors(
                         cursorColor = terminalColor,
@@ -230,14 +253,49 @@ fun TerminalScreen() {
 
                                     AuthState.UNLOCKED -> {
                                         logs.add("root@${getDeviceModelName()}:~# $userInput")
+                                        when (userInput.lowercase()) {
+
+                                            // Show history log
+                                            "history" -> {
+                                                history.push(userInput)
+                                                history.getDisplayLines().forEach { logs.add(it) }
+                                            }
+
+                                            // Repeat last command
+                                            "!!" -> {
+                                                val last = history.entries.lastOrNull()  // see note below
+                                                if (last != null) {
+                                                    logs.add(">> Repeating: $last")
+                                                    history.push(last)
+                                                    processTerminalCommand(last, cachedApps, context, logs, scope,
+                                                        onColorChanged = { terminalColor = it })
+                                                } else {
+                                                    logs.add(">> No previous command to repeat.")
+                                                }
+                                            }
+
+                                            // Clear history
+                                            "history clear" -> {
+                                                history.clear()
+                                                logs.add(">> [HISTORY] Cleared.")
+                                            }
+
+                                            else -> {
+                                                history.push(userInput)
+                                                processTerminalCommand(userInput, cachedApps, context, logs, scope,
+                                                    onColorChanged = { terminalColor = it })
+                                            }}
                                         processTerminalCommand(
                                             userInput,
                                             cachedApps,
                                             context,
                                             logs,
                                             scope,
+                                            onColorChanged = { terminalColor = it },
+                                            onFontChanged = { terminalFont = it }
 
-                                        ) { terminalColor = it }
+
+                                        )
                                     }
                                 }
                             }
