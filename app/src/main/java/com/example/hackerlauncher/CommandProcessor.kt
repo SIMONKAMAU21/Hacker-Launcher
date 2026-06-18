@@ -49,11 +49,10 @@ fun processTerminalCommand(
     val parts = cleanInput.split(" ", limit = 2)
     val command = parts[0]
     val arg = if (parts.size > 1) parts[1].trim() else ""
-
     // ── SYSTEM COMMANDS ──────────────────────────────────────
     val systemCommands = listOf(
         "h", "cls", "news", "sys", "sysr", "th", "ls",
-        "wifi", "bt", "font", "vol", "calc", "open", "ai", "clear","t","cl","!!","history"
+        "wifi", "bt", "font", "vol", "calc", "open", "ai", "clear","t","cl","!!","history","read","music"
     )
 
     if (command in systemCommands) {
@@ -62,24 +61,27 @@ fun processTerminalCommand(
             // ── HELP ─────────────────────────────────────────
             "h" -> {
                 logs.add("┌─ COMMANDS ──────────────────────────────────┐")
-                logs.add("│  h              show this help               │")
+                logs.add("│  h              show this help                │")
                 logs.add("│  ls             list all installed apps       │")
                 logs.add("│  cls / clear    clear terminal                │")
                 logs.add("│  sys            system overview + ASCII art   │")
-                logs.add("│  sysr           full HUD dashboard            │")
+                logs.add("│  history        show command history          │")
+                logs.add("│  read           reads the articles of the news│")
+                logs.add("│  !!             Repeats the previous command  │")
                 logs.add("├─ NETWORK ───────────────────────────────────┤")
                 logs.add("│  wifi           scan nearby networks          │")
                 logs.add("│  bt             scan bluetooth devices        │")
                 logs.add("├─ NEWS ──────────────────────────────────────┤")
                 logs.add("│  news           top tech stories (HackerNews) │")
                 logs.add("│  news [topic]   filter: ai ml crypto android  │")
-                logs.add("│                 kenya linux security space     │")
+                logs.add("│                 Kenya Linux security space    │")
                 logs.add("├─ SYSTEM CONTROL ────────────────────────────┤")
                 logs.add("│  vol [0-15]     set media volume              │")
                 logs.add("│  vol mute       mute all                      │")
                 logs.add("│  font           list available fonts          │")
                 logs.add("│  font [name]    switch terminal font          │")
                 logs.add("│  th [r/gr/bl/d] change terminal colour        │")
+                logs.add("│  cl [text]      copy to clipboard terminal    │")
                 logs.add("├─ UTILS ─────────────────────────────────────┤")
                 logs.add("│  calc [expr]    calculator  e.g. calc 12*8+4  │")
                 logs.add("│  open [url]     open URL in browser           │")
@@ -107,7 +109,13 @@ fun processTerminalCommand(
                     }
                 }
             }
-// torch
+            "read" -> {
+                runReadCommand(arg, context, logs, scope)
+            }
+            "music" ->{
+                runMusicCommand(arg,context,logs)
+            }
+            // torch
             "t" -> runTorchCommand(arg,context,logs)
             //clip
             "cl"-> runClipCommand(arg,context,logs)
@@ -246,9 +254,9 @@ fun processTerminalCommand(
             "sys" -> {
                 logs.add("               .-\"\"\"-.       [ SYSTEM METRICS ENGINE ]")
                 logs.add("              /  _   _  \\     ─────────────────────────")
-                logs.add("             |  (o) (o)  |    HOST: root@${getDeviceModelName()}")
-                logs.add("             |   _\\ /_   |    OS: Android ${android.os.Build.VERSION.RELEASE}")
-                logs.add("              \\  '---'  /     KERNEL: ${System.getProperty("os.version")}")
+                logs.add("             |  (o) (o)  |    HOST:   root@${getDeviceModelName()}")
+                logs.add("             |   _\\ /_   |   OS:     Android ${android.os.Build.VERSION.RELEASE}")
+                logs.add("              \\  '---'  /    KERNEL: ${System.getProperty("os.version")}")
                 logs.add("               '-...-'        STORAGE: ${getStorageData()}")
                 logs.add("                              UPTIME: ${android.os.SystemClock.elapsedRealtime() / 60000} mins")
                 logs.add("                              BATTERY: ${getBatteryPercentage(context)}%")
@@ -401,10 +409,26 @@ fun deployLiveHudDashboard(context: Context, logs: SnapshotStateList<String>) {
         am.getMemoryInfo(mi)
         (((mi.totalMem - mi.availMem).toDouble() / mi.totalMem.toDouble()) * 100).toInt()
     } catch(e: Exception) { 50 }
-
+val command = "h"
     val generateBar = { pct: Int ->
         val totalBlocks = 10
         val filledBlocks = (pct / 10).coerceIn(0, totalBlocks)
         val emptyBlocks = totalBlocks - filledBlocks
         "█".repeat(filledBlocks) + "░".repeat(emptyBlocks)
-    }}
+
+    }
+    val btpct = generateBar(batteryPct)
+//    val ram = generateBar(ramStr)
+
+
+    logs.add("welcome to see the commands run $command")
+    logs.add("BATTERY $btpct ----- $batteryPct %" )
+    logs.add("RAM ---------------- $storageStr")
+    logs.add("Thermal ------------ $thermal")
+
+
+
+
+
+
+}

@@ -227,7 +227,7 @@ fun TerminalScreen() {
                         onDone = {
                             if (currentInput.isNotBlank()) {
                                 val userInput = currentInput.trim()
-                                currentInput = ""
+                                currentInput = " "
                                 when (authState) {
                                     AuthState.SETUP_PROMPT -> {
                                         logs.add("root@setup:~# *************")
@@ -282,20 +282,18 @@ fun TerminalScreen() {
 
                                             else -> {
                                                 history.push(userInput)
-                                                processTerminalCommand(userInput, cachedApps, context, logs, scope,
-                                                    onColorChanged = { terminalColor = it })
+                                                processTerminalCommand(
+                                                    userInput,
+                                                    cachedApps,
+                                                    context,
+                                                    logs,
+                                                    scope,
+                                                    onColorChanged = { terminalColor = it },
+                                                    onFontChanged = { terminalFont = it }
+                                                )
+
                                             }}
-                                        processTerminalCommand(
-                                            userInput,
-                                            cachedApps,
-                                            context,
-                                            logs,
-                                            scope,
-                                            onColorChanged = { terminalColor = it },
-                                            onFontChanged = { terminalFont = it }
 
-
-                                        )
                                     }
                                 }
                             }
@@ -339,7 +337,7 @@ fun SuggestionRow(
 
     val firstChar = currentInput[0].lowercaseChar()
     val subQuery = if (currentInput.length > 1) currentInput.substring(1).lowercase() else ""
-    
+
     // Priority 1: If first letter matches a category, filter by category
     val categoryMatch = if (categories.containsKey(firstChar)) {
         val keywords = categories[firstChar]!!
